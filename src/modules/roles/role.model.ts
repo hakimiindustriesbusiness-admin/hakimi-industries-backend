@@ -8,6 +8,7 @@ export interface IRole {
   isAllModuleAccessible: boolean;
   permissions: RolePermissionsList | null;
   isActive: boolean;
+  isDefault: boolean;
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -23,9 +24,18 @@ const roleSchema = new Schema<RoleDocument>(
     isAllModuleAccessible: { type: Boolean, default: false },
     permissions: { type: Schema.Types.Mixed, default: null },
     isActive: { type: Boolean, default: true },
+    isDefault: { type: Boolean, default: false, index: true },
     isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }
+);
+
+roleSchema.index(
+  { isDefault: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isDefault: true, isDeleted: false },
+  }
 );
 
 roleSchema.pre(/^find/, function (this: mongoose.Query<unknown, unknown>) {

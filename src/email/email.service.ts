@@ -41,8 +41,6 @@ export interface IEmailProvider {
 
 class ConsoleEmailProvider implements IEmailProvider {
   async send(input: SendEmailInput): Promise<void> {
-    if (env.NODE_ENV === 'test') return;
-
     if (env.NODE_ENV === 'development' && !isProduction) {
       // Development-only: full body in console so admins can onboard without SMTP.
       // Never enabled in production (NODE_ENV=production).

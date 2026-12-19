@@ -41,9 +41,6 @@ export function buildPublicObjectUrl(objectKey: string): string {
 
 export const s3Service = {
   assertConfigured(): void {
-    if (env.NODE_ENV === 'test') {
-      return;
-    }
     if (!isS3Configured) {
       throw new AppError(
         'Object storage is not configured.',
@@ -58,9 +55,6 @@ export const s3Service = {
     body: Buffer;
     contentType: string;
   }): Promise<void> {
-    if (env.NODE_ENV === 'test' || !isS3Configured) {
-      return;
-    }
     await getS3Client().send(
       new PutObjectCommand({
         Bucket: env.S3_BUCKET!,
@@ -72,9 +66,6 @@ export const s3Service = {
   },
 
   async deleteObject(key: string): Promise<void> {
-    if (env.NODE_ENV === 'test' || !isS3Configured) {
-      return;
-    }
     await getS3Client().send(
       new DeleteObjectCommand({
         Bucket: env.S3_BUCKET!,

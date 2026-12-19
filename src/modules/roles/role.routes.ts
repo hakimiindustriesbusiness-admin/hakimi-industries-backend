@@ -26,5 +26,10 @@ router.patch(
   validate(updateRoleSchema),
   roleController.update
 );
+router.delete(
+  '/:roleId',
+  validate(roleIdParamSchema, 'params'),
+  roleController.remove
+);
 
 export const roleRoutes = router;

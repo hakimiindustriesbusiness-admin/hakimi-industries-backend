@@ -73,16 +73,19 @@ export const createRoleSchema = z
     isAllModuleAccessible: z.boolean().default(false),
     permissions: permissionsListSchema.nullable().optional(),
     isActive: z.boolean().optional().default(true),
+    isDefault: z.boolean().optional().default(false),
   })
   .strict();
 
 export const updateRoleSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
+    slug: slugSchema.optional(),
     description: z.string().trim().max(500).optional(),
     isAllModuleAccessible: z.boolean().optional(),
     permissions: permissionsListSchema.nullable().optional(),
     isActive: z.boolean().optional(),
+    isDefault: z.boolean().optional(),
   })
   .strict();
 

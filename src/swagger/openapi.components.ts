@@ -98,6 +98,11 @@ export const openApiComponents = {
           allOf: [{ $ref: '#/components/schemas/RolePermissionsList' }],
         },
         isActive: { type: 'boolean', example: true },
+        isDefault: {
+          type: 'boolean',
+          example: false,
+          description: 'When true, at most one role in the system may be default.',
+        },
         createdAt: { type: 'string', format: 'date-time' },
         updatedAt: { type: 'string', format: 'date-time' },
       },
@@ -255,6 +260,7 @@ export const openApiComponents = {
           allOf: [{ $ref: '#/components/schemas/RolePermissionsList' }],
         },
         isActive: { type: 'boolean', default: true },
+        isDefault: { type: 'boolean', default: false },
       },
     },
     UpdateRoleRequest: {
@@ -268,6 +274,7 @@ export const openApiComponents = {
           allOf: [{ $ref: '#/components/schemas/RolePermissionsList' }],
         },
         isActive: { type: 'boolean' },
+        isDefault: { type: 'boolean' },
       },
     },
   },

@@ -39,6 +39,7 @@ export function toPublicRole(role: RoleDocument): PublicRole {
     isAllModuleAccessible: role.isAllModuleAccessible,
     permissions: mapPermissions(role),
     isActive: role.isActive,
+    isDefault: role.isDefault === true,
     createdAt: role.createdAt,
     updatedAt: role.updatedAt,
   };

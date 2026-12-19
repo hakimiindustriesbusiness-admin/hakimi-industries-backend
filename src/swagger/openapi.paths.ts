@@ -229,7 +229,7 @@ export const openApiPaths = {
       tags: ['Roles'],
       summary: 'List roles (admin)',
       description:
-        'Read-only catalog for picking roleId when creating users. Role CRUD and permission matrix are not implemented.',
+        'Admin role catalog including permissions matrix and default-role flag (`isDefault`).',
       security: accessTokenSecurity,
       parameters: [
         { name: 'isActive', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
@@ -358,6 +358,51 @@ export const openApiPaths = {
         '401': { $ref: '#/components/responses/Unauthorized' },
         '403': { $ref: '#/components/responses/Forbidden' },
         '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    delete: {
+      tags: ['Roles'],
+      summary: 'Soft-delete role (admin)',
+      description:
+        'Roles marked as default (`isDefault: true`) cannot be deleted.',
+      security: accessTokenSecurity,
+      parameters: [{ $ref: '#/components/parameters/roleId' }],
+      responses: {
+        '200': {
+          description: 'Role soft-deleted',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean' },
+                  message: { type: 'string' },
+                  data: { nullable: true },
+                  meta: { type: 'object' },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+        '409': {
+          description: 'Default role cannot be deleted',
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ErrorResponse' },
+              example: {
+                success: false,
+                error: {
+                  code: 'ROLE_IS_DEFAULT',
+                  message: 'The default role cannot be deleted.',
+                },
+                meta: {},
+              },
+            },
+          },
+        },
       },
     },
   },

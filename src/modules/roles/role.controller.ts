@@ -43,4 +43,13 @@ export const roleController = {
       next(err);
     }
   },
+
+  async remove(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await roleService.deleteRole(String(req.params.roleId));
+      sendSuccess(res, 200, 'Role deleted successfully.', null);
+    } catch (err) {
+      next(err);
+    }
+  },
 };

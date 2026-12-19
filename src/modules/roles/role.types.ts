@@ -24,6 +24,7 @@ export interface PublicRole {
   /** Null when `isAllModuleAccessible` is true. */
   permissions: RolePermissionsList | null;
   isActive: boolean;
+  isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

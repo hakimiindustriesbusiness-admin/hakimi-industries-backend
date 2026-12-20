@@ -37,7 +37,9 @@ export interface CreateUserInput {
 export interface UpdateUserInput {
   firstName?: string;
   lastName?: string;
+  email?: string;
   phone?: string;
+  roleId?: string;
   profileImage?: { profileImageKey: string; profileImageURL: string };
   address?: CreateUserInput['address'];
 }
@@ -158,14 +160,52 @@ export const userService = {
       throw new AppError('User not found.', 404, USER_ERROR_CODES.NOT_FOUND);
     }
 
+    let revokeSessions = false;
+
     if (input.firstName !== undefined) user.firstName = input.firstName;
     if (input.lastName !== undefined) user.lastName = input.lastName;
     if (input.phone !== undefined) user.phone = input.phone;
     if (input.profileImage !== undefined) user.profileImage = input.profileImage;
     if (input.address !== undefined) user.address = input.address;
+
+    if (input.email !== undefined) {
+      const email = input.email.toLowerCase().trim();
+      if (email !== user.email) {
+        const existing = await User.findOne({ email }).setOptions({
+          includeDeleted: true,
+        });
+        if (existing && !existing._id.equals(user._id)) {
+          throw new AppError(
+            'A user with this email already exists.',
+            409,
+            USER_ERROR_CODES.DUPLICATE_EMAIL
+          );
+        }
+        user.email = email;
+        revokeSessions = true;
+      }
+    }
+
+    if (input.roleId !== undefined) {
+      const roleObjectId = assertValidObjectId(input.roleId, 'roleId');
+      const currentRoleId =
+        typeof user.roleId === 'object' && user.roleId !== null && '_id' in user.roleId
+          ? user.roleId._id
+          : user.roleId;
+      if (!currentRoleId.equals(roleObjectId)) {
+        await roleService.assertAssignableRole(roleObjectId);
+        user.roleId = roleObjectId;
+        revokeSessions = true;
+      }
+    }
+
     if (updatedBy) user.updatedBy = updatedBy;
 
     await user.save();
+
+    if (revokeSessions) {
+      await sessionService.revokeAllActiveForUser(id, 'account_access_changed');
+    }
     const populated = await User.findById(user._id).populate('roleId');
     return toPublicUser(populated!);
   },

@@ -49,7 +49,9 @@ export const updateUserSchema = z
   .object({
     firstName: z.string().trim().min(1).optional(),
     lastName: z.string().trim().min(1).optional(),
+    email: z.string().trim().email().transform((v) => v.toLowerCase()).optional(),
     phone: phoneSchema,
+    roleId: objectIdSchema.optional(),
     profileImage: profileImageSchema.optional(),
     address: addressSchema.optional(),
   })

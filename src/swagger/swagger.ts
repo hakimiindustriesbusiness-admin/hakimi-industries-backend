@@ -19,23 +19,51 @@ const options: swaggerJSDoc.Options = {
         '**Frontend (Vite app):** After login, the browser sends the HttpOnly JWT cookie on `credentials: include` requests from origins listed in `CORS_ORIGINS` — no manual token in UI code. Swagger on this server must use **Authorize → accessToken** (cookie auth is not accepted from the docs origin).',
         '**CORS:** Use explicit allowed origins with `credentials: include` on the browser client.',
         '',
-        '**Media:** POST `/media/upload` (`file`, `module` → `media/<module>/...`) and DELETE `/media` with `objectKey`.',
+        '**Media:** POST `/media/upload` (`file`, `module` → `media/<module>/...`, e.g. users, categories, products) and DELETE `/media` with `objectKey`.',
         '',
         'Out of scope (not implemented): refresh tokens, forgot/reset password, per-route role permission matrix.',
       ].join('\n'),
     },
     servers: [{ url: `http://localhost:${env.PORT}` }],
     tags: [
+      { name: 'Health', description: 'Service health (no authentication)' },
+      {
+        name: 'Bootstrap',
+        description: 'One-time setup when the database has no users (ALLOW_BOOTSTRAP)',
+      },
       { name: 'Auth', description: 'Login, logout, session, password changes' },
       { name: 'Users', description: 'Admin user management (requires admin role slug)' },
       {
         name: 'Roles',
         description:
-          'Role catalog and admin CRUD. Permissions are stored; route-level enforcement is not enabled yet.',
+          'Role catalog and admin CRUD. Module permissions are enforced on categories and products routes.',
       },
       {
         name: 'Media',
         description: 'Shared S3 upload/delete (`media/<module>/<filename>`).',
+      },
+      {
+        name: 'Categories (Admin)',
+        description:
+          'Category and subcategory management (`categories` module permissions: view, write, update, delete).',
+      },
+      {
+        name: 'Categories (Public)',
+        description: 'Read-only active category tree and slug lookup (no auth).',
+      },
+      {
+        name: 'Products (Admin)',
+        description:
+          'Product catalog management (`products` module permissions: view, write, update, delete).',
+      },
+      {
+        name: 'Products (Public)',
+        description: 'Read-only active products list and slug detail (no auth).',
+      },
+      {
+        name: 'Product Specifications (Admin)',
+        description:
+          'Subcategory specification field definitions (`product-specifications` module permissions).',
       },
     ],
     components: openApiComponents,

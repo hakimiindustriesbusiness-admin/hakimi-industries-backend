@@ -277,6 +277,299 @@ export const openApiComponents = {
         isDefault: { type: 'boolean' },
       },
     },
+    CategoryImage: {
+      type: 'object',
+      required: ['key', 'url', 'alt'],
+      description:
+        'Upload via POST /media/upload with module=categories. Persisted url is derived from key (S3/CDN).',
+      properties: {
+        key: {
+          type: 'string',
+          example: 'media/categories/550e8400-e29b-41d4-a716-446655440000.webp',
+        },
+        url: { type: 'string', format: 'uri' },
+        alt: { type: 'string', example: 'Screws category' },
+      },
+    },
+    PublicCategory: {
+      type: 'object',
+      properties: {
+        _id: { type: 'string' },
+        code: {
+          type: 'string',
+          example: 'CA-001',
+          description: 'Business id: CA-### main, SC-### subcategory (auto-assigned).',
+        },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        description: { type: 'string' },
+        parentId: { type: 'string', nullable: true },
+        image: { nullable: true, allOf: [{ $ref: '#/components/schemas/CategoryImage' }] },
+        isActive: { type: 'boolean' },
+        sortOrder: { type: 'integer' },
+        createdAt: { type: 'string', format: 'date-time' },
+        updatedAt: { type: 'string', format: 'date-time' },
+      },
+    },
+    CreateCategoryRequest: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string' },
+        description: { type: 'string' },
+        parentId: { type: 'string', nullable: true, description: 'null for main category' },
+        sortOrder: { type: 'integer', default: 1 },
+        image: { $ref: '#/components/schemas/CategoryImage' },
+      },
+    },
+    UpdateCategoryRequest: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        description: { type: 'string' },
+        parentId: { type: 'string', nullable: true },
+        sortOrder: { type: 'integer' },
+        image: {
+          nullable: true,
+          allOf: [{ $ref: '#/components/schemas/CategoryImage' }],
+        },
+      },
+    },
+    CategoryStatusRequest: {
+      type: 'object',
+      required: ['isActive'],
+      properties: { isActive: { type: 'boolean' } },
+    },
+    CategoryParentSummary: {
+      type: 'object',
+      properties: {
+        _id: { type: 'string' },
+        code: { type: 'string', example: 'CA-001' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+      },
+    },
+    PublicCategoryDetail: {
+      allOf: [
+        { $ref: '#/components/schemas/PublicCategory' },
+        {
+          type: 'object',
+          properties: {
+            parent: {
+              nullable: true,
+              allOf: [{ $ref: '#/components/schemas/CategoryParentSummary' }],
+            },
+            subcategoryCount: { type: 'integer', description: 'Present on main categories.' },
+          },
+        },
+      ],
+    },
+    PublicCategoryBySlug: {
+      allOf: [
+        { $ref: '#/components/schemas/PublicCategory' },
+        {
+          type: 'object',
+          properties: {
+            parent: {
+              nullable: true,
+              allOf: [{ $ref: '#/components/schemas/CategoryParentSummary' }],
+            },
+            subcategories: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/PublicSubcategoryNode' },
+            },
+          },
+        },
+      ],
+    },
+    PublicCategoryTreeNode: {
+      type: 'object',
+      properties: {
+        _id: { type: 'string' },
+        code: { type: 'string', example: 'CA-001' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        description: { type: 'string' },
+        image: { nullable: true, allOf: [{ $ref: '#/components/schemas/CategoryImage' }] },
+        sortOrder: { type: 'integer' },
+        subcategories: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/PublicSubcategoryNode' },
+        },
+      },
+    },
+    PublicSubcategoryNode: {
+      type: 'object',
+      properties: {
+        _id: { type: 'string' },
+        code: { type: 'string', example: 'SC-001' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        description: { type: 'string' },
+        image: { nullable: true, allOf: [{ $ref: '#/components/schemas/CategoryImage' }] },
+        sortOrder: { type: 'integer' },
+      },
+    },
+    ProductImage: {
+      type: 'object',
+      required: ['key', 'url', 'alt'],
+      description:
+        'Upload via POST /media/upload with module=products. Persisted url is derived from key (S3/CDN).',
+      properties: {
+        key: {
+          type: 'string',
+          example: 'media/products/550e8400-e29b-41d4-a716-446655440000.webp',
+        },
+        url: { type: 'string', format: 'uri' },
+        alt: { type: 'string', example: 'SS Phillips Pan Head Screw' },
+      },
+    },
+    ProductGalleryImage: {
+      allOf: [
+        { $ref: '#/components/schemas/ProductImage' },
+        {
+          type: 'object',
+          required: ['sortOrder'],
+          properties: { sortOrder: { type: 'integer', example: 1 } },
+        },
+      ],
+    },
+    ProductSeo: {
+      type: 'object',
+      required: ['metaTitle', 'metaDescription'],
+      properties: {
+        metaTitle: { type: 'string' },
+        metaDescription: { type: 'string' },
+        metaKeywords: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    CreateProductRequest: {
+      type: 'object',
+      required: [
+        'name',
+        'categoryId',
+        'subcategoryId',
+        'shortDescription',
+        'fullDescription',
+        'thumbnailImage',
+        'seo',
+      ],
+      properties: {
+        name: { type: 'string' },
+        categoryId: { type: 'string' },
+        subcategoryId: { type: 'string' },
+        shortDescription: { type: 'string' },
+        fullDescription: { type: 'string' },
+        thumbnailImage: { $ref: '#/components/schemas/ProductImage' },
+        galleryImages: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/ProductGalleryImage' },
+        },
+        status: { type: 'string', enum: ['active', 'inactive'], default: 'active' },
+        sortOrder: { type: 'integer', default: 1 },
+        isFeatured: { type: 'boolean', default: false },
+        seo: { $ref: '#/components/schemas/ProductSeo' },
+      },
+    },
+    UpdateProductRequest: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        categoryId: { type: 'string' },
+        subcategoryId: { type: 'string' },
+        shortDescription: { type: 'string' },
+        fullDescription: { type: 'string' },
+        thumbnailImage: { $ref: '#/components/schemas/ProductImage' },
+        galleryImages: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/ProductGalleryImage' },
+        },
+        status: { type: 'string', enum: ['active', 'inactive'] },
+        sortOrder: { type: 'integer' },
+        isFeatured: { type: 'boolean' },
+        seo: { $ref: '#/components/schemas/ProductSeo' },
+      },
+    },
+    ProductStatusRequest: {
+      type: 'object',
+      required: ['status'],
+      properties: { status: { type: 'string', enum: ['active', 'inactive'] } },
+    },
+    PublicProduct: {
+      type: 'object',
+      description: 'Active catalog product (public and admin base fields).',
+      properties: {
+        _id: { type: 'string' },
+        name: { type: 'string' },
+        slug: { type: 'string' },
+        categoryId: { type: 'string' },
+        subcategoryId: { type: 'string' },
+        shortDescription: { type: 'string' },
+        fullDescription: { type: 'string' },
+        productCode: {
+          type: 'string',
+          example: 'PR-001',
+          description: 'Auto-assigned business id on create.',
+        },
+        thumbnailImage: { $ref: '#/components/schemas/ProductImage' },
+        galleryImages: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/ProductGalleryImage' },
+        },
+        status: { type: 'string', enum: ['active', 'inactive'] },
+        sortOrder: { type: 'integer' },
+        isFeatured: { type: 'boolean' },
+        seo: { $ref: '#/components/schemas/ProductSeo' },
+        createdAt: { type: 'string', format: 'date-time' },
+        updatedAt: { type: 'string', format: 'date-time' },
+      },
+    },
+    AdminProduct: {
+      allOf: [
+        { $ref: '#/components/schemas/PublicProduct' },
+        {
+          type: 'object',
+          properties: {
+            isDeleted: { type: 'boolean' },
+            createdBy: { type: 'string', nullable: true },
+            updatedBy: { type: 'string', nullable: true },
+          },
+        },
+      ],
+    },
+    HealthData: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['ok', 'degraded'] },
+        database: { type: 'string', enum: ['connected', 'disconnected'] },
+      },
+    },
+    BootstrapRequest: {
+      type: 'object',
+      required: ['role', 'user'],
+      description:
+        'Only allowed when the user collection is empty and ALLOW_BOOTSTRAP is enabled.',
+      properties: {
+        role: { $ref: '#/components/schemas/CreateRoleRequest' },
+        user: {
+          type: 'object',
+          required: ['firstName', 'lastName', 'email', 'password'],
+          properties: {
+            firstName: { type: 'string' },
+            lastName: { type: 'string' },
+            email: { type: 'string', format: 'email' },
+            password: { type: 'string', format: 'password', minLength: 8 },
+          },
+        },
+      },
+    },
+    BootstrapResponseData: {
+      type: 'object',
+      properties: {
+        role: { $ref: '#/components/schemas/PublicRole' },
+        user: { $ref: '#/components/schemas/PublicUser' },
+      },
+    },
   },
   parameters: {
     userId: {
@@ -292,6 +585,34 @@ export const openApiComponents = {
       required: true,
       schema: { type: 'string', pattern: '^[a-f\\d]{24}$' },
       description: 'Role MongoDB ObjectId',
+    },
+    categoryId: {
+      name: 'categoryId',
+      in: 'path' as const,
+      required: true,
+      schema: { type: 'string' },
+      description: 'Category MongoDB ObjectId or business code (CA-001 / SC-001)',
+    },
+    categorySlug: {
+      name: 'slug',
+      in: 'path' as const,
+      required: true,
+      schema: { type: 'string' },
+      description: 'Category slug',
+    },
+    productId: {
+      name: 'productId',
+      in: 'path' as const,
+      required: true,
+      schema: { type: 'string' },
+      description: 'Product MongoDB ObjectId or business code (e.g. PR-001)',
+    },
+    productSlug: {
+      name: 'slug',
+      in: 'path' as const,
+      required: true,
+      schema: { type: 'string' },
+      description: 'Product slug',
     },
   },
   responses: {

@@ -27,6 +27,9 @@ function isPublicPath(path: string): boolean {
   if (path === `${API_PREFIX}/bootstrap` && env.ALLOW_BOOTSTRAP) {
     return true;
   }
+  if (path === `${API_PREFIX}/public/categories` || path.startsWith(`${API_PREFIX}/public/categories/`)) {
+    return true;
+  }
   return false;
 }
 

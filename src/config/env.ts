@@ -29,9 +29,18 @@ const envSchema = z.object({
     .optional()
     .transform((v) => v === 'true'),
   AWS_REGION: z.string().default('ap-south-1'),
-  S3_BUCKET: z.string().optional(),
-  AWS_ACCESS_KEY_ID: z.string().optional(),
-  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_BUCKET: z
+    .string()
+    .trim()
+    .min(1, 'S3_BUCKET is required.')
+    .refine((v) => !/^your[-_]?(real[-_])?bucket[-_]?name$/i.test(v), {
+      message: 'Set S3_BUCKET to your real AWS bucket name (not the .env.example placeholder).',
+    }),
+  AWS_ACCESS_KEY_ID: z.string().trim().min(1, 'AWS_ACCESS_KEY_ID is required.'),
+  AWS_SECRET_ACCESS_KEY: z
+    .string()
+    .trim()
+    .min(1, 'AWS_SECRET_ACCESS_KEY is required.'),
   S3_PUBLIC_BASE_URL: z
     .string()
     .optional()
@@ -65,5 +74,16 @@ export const isProduction = env.NODE_ENV === 'production';
 export const cookieSecure =
   env.COOKIE_SECURE ?? (env.NODE_ENV === 'production');
 
-export const isS3Configured = Boolean(env.S3_BUCKET?.trim());
+export function hasAwsCredentials(): boolean {
+  return Boolean(env.AWS_ACCESS_KEY_ID?.trim() && env.AWS_SECRET_ACCESS_KEY?.trim());
+}
+
+/** True when bucket + IAM keys are set (real S3 uploads). */
+export function isS3Ready(): boolean {
+  return Boolean(env.S3_BUCKET && hasAwsCredentials());
+}
+
+/** @deprecated Use isS3Ready() */
+export const isS3Configured = isS3Ready();
+
 export const s3PublicBaseUrl = env.S3_PUBLIC_BASE_URL;

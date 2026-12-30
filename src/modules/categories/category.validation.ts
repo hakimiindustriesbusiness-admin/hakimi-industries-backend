@@ -89,8 +89,6 @@ export const listCategoriesQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
-  sort: z.enum(['sortOrder', 'name', 'createdAt']).optional().default('sortOrder'),
-  order: z.enum(['asc', 'desc']).optional().default('asc'),
   tree: z
     .enum(['true', 'false'])
     .optional()

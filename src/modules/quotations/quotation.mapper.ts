@@ -1,0 +1,42 @@
+import type { QuotationDocument } from './quotation.model.js';
+import type { AdminQuotation } from './quotation.types.js';
+
+export function toAdminQuotation(doc: QuotationDocument): AdminQuotation {
+  return {
+    _id: doc._id,
+    quotationNumber: doc.quotationNumber,
+    enquiryId: doc.enquiryId,
+    clientId: doc.clientId,
+    quotationDate: doc.quotationDate,
+    expirationDate: doc.expirationDate,
+    includeExpirationDateInPdf: doc.includeExpirationDateInPdf,
+    currency: doc.currency,
+    clientSnapshot: doc.clientSnapshot,
+    placeOfSupplyState: doc.placeOfSupplyState,
+    placeOfSupplyStateCode: doc.placeOfSupplyStateCode,
+    supplyType: doc.supplyType,
+    items: doc.items,
+    subtotal: doc.subtotal,
+    discountTotal: doc.discountTotal,
+    taxableAmount: doc.taxableAmount,
+    cgstTotal: doc.cgstTotal,
+    sgstTotal: doc.sgstTotal,
+    igstTotal: doc.igstTotal,
+    gstTotal: doc.gstTotal,
+    roundingAdjustment: doc.roundingAdjustment,
+    grandTotal: doc.grandTotal,
+    termsAndConditions: doc.termsAndConditions,
+    privacyPolicy: doc.privacyPolicy,
+    customerNotes: doc.customerNotes,
+    internalNotes: doc.internalNotes,
+    status: doc.status,
+    pdf: doc.pdf,
+    pdfVersions: doc.pdfVersions,
+    deliveryHistory: doc.deliveryHistory,
+    isDeleted: doc.isDeleted,
+    createdBy: doc.createdBy,
+    updatedBy: doc.updatedBy,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}

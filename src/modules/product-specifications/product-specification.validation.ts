@@ -72,8 +72,6 @@ export const listProductSpecificationsQuerySchema = z.object({
   categoryId: objectIdSchema.optional(),
   subcategoryId: objectIdSchema.optional(),
   status: z.enum(SPECIFICATION_STATUS_VALUES).optional(),
-  sort: z.enum(['updatedAt', 'createdAt', 'status']).optional().default('updatedAt'),
-  order: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
 export type CreateProductSpecificationInput = z.infer<typeof createProductSpecificationSchema>;

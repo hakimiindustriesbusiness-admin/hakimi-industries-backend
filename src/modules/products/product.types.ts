@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import type { ProductStatus } from './product.constants.js';
+import type { ProductGstType, ProductStatus } from './product.constants.js';
 
 export interface ProductImage {
   key: string;
@@ -32,6 +32,11 @@ export interface PublicProduct {
   status: ProductStatus;
   sortOrder: number;
   isFeatured: boolean;
+  hsnCode: string | null;
+  gstApplicable: boolean;
+  gstType: ProductGstType;
+  gstValue: number;
+  listPrice: number | null;
   seo: ProductSeo;
   createdAt: Date;
   updatedAt: Date;

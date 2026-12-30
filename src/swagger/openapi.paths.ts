@@ -856,7 +856,7 @@ export const openApiPaths = {
       tags: ['Categories (Admin)'],
       summary: 'List categories (paginated) or tree',
       description:
-        'When `tree=true`, response `data` is an array of `PublicCategoryTreeNode` (no pagination in meta). Otherwise paginated `PublicCategoryDetail` list.',
+        'When `tree=true`, response `data` is an array of `PublicCategoryTreeNode` (no pagination in meta), ordered by `sortOrder` then `name`. Paginated lists use the same ordering.',
       security: accessTokenSecurity,
       parameters: [
         { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
@@ -870,12 +870,6 @@ export const openApiPaths = {
           in: 'query',
           schema: { type: 'string', enum: ['true', 'false'] },
         },
-        {
-          name: 'sort',
-          in: 'query',
-          schema: { type: 'string', enum: ['sortOrder', 'name', 'createdAt'], default: 'sortOrder' },
-        },
-        { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'asc' } },
         { name: 'tree', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
       ],
       responses: {
@@ -1030,6 +1024,7 @@ export const openApiPaths = {
     get: {
       tags: ['Products (Admin)'],
       summary: 'List products (paginated)',
+      description: 'Ordered by `sortOrder` ascending, then product `name`.',
       security: accessTokenSecurity,
       parameters: [
         { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
@@ -1039,16 +1034,6 @@ export const openApiPaths = {
         { name: 'subcategoryId', in: 'query', schema: { type: 'string' } },
         { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
         { name: 'isFeatured', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
-        {
-          name: 'sort',
-          in: 'query',
-          schema: {
-            type: 'string',
-            enum: ['sortOrder', 'name', 'createdAt', 'productCode'],
-            default: 'sortOrder',
-          },
-        },
-        { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'asc' } },
       ],
       responses: {
         '200': { description: 'Paginated list', content: jsonSuccessAdminProductList },
@@ -1142,7 +1127,7 @@ export const openApiPaths = {
       tags: ['Products (Public)'],
       summary: 'List active products (paginated)',
       description:
-        'Returns only `status=active` products. Note: global API guard may still require JWT unless `public/products` is added to the public path allowlist.',
+        'Returns only `status=active` products, ordered by `sortOrder` then `name`. Note: global API guard may still require JWT unless `public/products` is added to the public path allowlist.',
       security: [],
       parameters: [
         { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
@@ -1151,16 +1136,6 @@ export const openApiPaths = {
         { name: 'categoryId', in: 'query', schema: { type: 'string' } },
         { name: 'subcategoryId', in: 'query', schema: { type: 'string' } },
         { name: 'isFeatured', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
-        {
-          name: 'sort',
-          in: 'query',
-          schema: {
-            type: 'string',
-            enum: ['sortOrder', 'name', 'createdAt', 'productCode'],
-            default: 'sortOrder',
-          },
-        },
-        { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'asc' } },
       ],
       responses: {
         '200': { description: 'Paginated list', content: jsonSuccessPublicProductList },
@@ -1195,6 +1170,8 @@ export const openApiPaths = {
     get: {
       tags: ['Product Specifications (Admin)'],
       summary: 'List specification configurations (paginated)',
+      description:
+        'Ordered by main category `sortOrder`, subcategory `sortOrder`, then subcategory name (not `updatedAt`).',
       security: accessTokenSecurity,
       parameters: [
         { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
@@ -1202,12 +1179,6 @@ export const openApiPaths = {
         { name: 'search', in: 'query', schema: { type: 'string' } },
         { name: 'subcategoryId', in: 'query', schema: { type: 'string' } },
         { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
-        {
-          name: 'sort',
-          in: 'query',
-          schema: { type: 'string', enum: ['updatedAt', 'createdAt', 'status'], default: 'updatedAt' },
-        },
-        { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
       ],
       responses: {
         '200': { description: 'Paginated list' },
@@ -1292,6 +1263,985 @@ export const openApiPaths = {
       ],
       responses: {
         '200': { description: 'Status updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging`]: {
+    get: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'List packaging options',
+      description:
+        'Results are always ordered by `sortOrder` ascending, then `packagingOption`. Each item includes `image`, `packagingImage`, `status`, and `showOnClient`. Filter with `?showOnClient=true|false`.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'packagingType', in: 'query', schema: { type: 'string' } },
+        { name: 'unit', in: 'query', schema: { type: 'string' } },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
+        { name: 'showOnClient', in: 'query', schema: { type: 'boolean' } },
+      ],
+      responses: {
+        '200': { description: 'Paginated list' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+    post: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Create packaging option',
+      security: accessTokenSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateProductPackagingRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Created' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '409': { description: 'Duplicate option' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging/active`]: {
+    get: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Packaging options with status active (admin pickers)',
+      security: accessTokenSecurity,
+      responses: {
+        '200': { description: 'Active packaging options' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging/client`]: {
+    get: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Packaging for client/quotation UI (active + showOnClient)',
+      security: accessTokenSecurity,
+      responses: {
+        '200': { description: 'Client-visible packaging options' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging/{id}`]: {
+    get: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Get packaging by id',
+      description:
+        'Detail includes `image`, `packagingImage`, `status`, and `showOnClient` (defaults to `false` for legacy rows).',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Packaging detail' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    put: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Update packaging',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/UpdateProductPackagingRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    delete: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Soft-delete packaging',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Deleted' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging/{id}/status`]: {
+    patch: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Update packaging status (admin visibility)',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Status updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/admin/product-packaging/{id}/show-on-client`]: {
+    patch: {
+      tags: ['Product Packaging (Admin)'],
+      summary: 'Update showOnClient (client/quotation visibility)',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['showOnClient'],
+              properties: { showOnClient: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-categories`]: {
+    get: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'List business categories (paginated)',
+      description:
+        'Requires `business-categories` module `view` permission. Default order: `sortOrder` ascending, then `createdAt` descending. Pagination uses `meta.pagination` (`perPage` or alias `limit`).',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
+        {
+          name: 'sortBy',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['name', 'categoryCode', 'sortOrder', 'createdAt', 'updatedAt', 'status'],
+            default: 'sortOrder',
+          },
+        },
+        {
+          name: 'sortOrder',
+          in: 'query',
+          description: 'Sort direction (asc or desc). When `sortBy=sortOrder`, server uses sortOrder asc + createdAt desc.',
+          schema: { type: 'string', enum: ['asc', 'desc'], default: 'asc' },
+        },
+      ],
+      responses: {
+        '200': { description: 'Paginated list' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+    post: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Create business category',
+      description:
+        'Requires `business-categories` module `write` permission. `categoryCode` is generated (`HK-BCAT-0001`, …).',
+      security: accessTokenSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateBusinessCategoryRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Created' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '409': { description: 'Duplicate category name' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-categories/active`]: {
+    get: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Active business categories (dropdown)',
+      description: 'Active, non-deleted categories ordered by `sortOrder` then `name`.',
+      security: accessTokenSecurity,
+      responses: {
+        '200': { description: 'Active categories' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-categories/{id}`]: {
+    get: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Get business category by id',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Category detail' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    put: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Update business category',
+      description: 'Requires `update` permission. `categoryCode` cannot be changed.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/UpdateBusinessCategoryRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+        '409': { description: 'Duplicate category name' },
+      },
+    },
+    delete: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Soft-delete business category',
+      description:
+        'Requires `delete` permission. Fails with 409 when referenced by active business contacts (check pending until business_contacts module exists).',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Deleted' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+        '409': { description: 'Category referenced by active contacts' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-categories/{id}/status`]: {
+    patch: {
+      tags: ['Business Categories (Admin)'],
+      summary: 'Update business category status',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/BusinessCategoryStatusRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Status updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-contacts`]: {
+    get: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'List business contacts (paginated)',
+      description:
+        'Includes populated `businessCategory`. Default sort: `createdAt` descending. Search matches contactCode, contactName, phoneNumber, and email.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'businessCategoryId', in: 'query', schema: { type: 'string' } },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
+        {
+          name: 'sortBy',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['contactName', 'contactCode', 'phoneNumber', 'email', 'status', 'createdAt', 'updatedAt'],
+            default: 'createdAt',
+          },
+        },
+        {
+          name: 'sortOrder',
+          in: 'query',
+          schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+        },
+      ],
+      responses: {
+        '200': { description: 'Paginated list' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+    post: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Create business contact',
+      description: 'Requires active `businessCategoryId`. Generates `contactCode` (`HK-BC-0001`, …).',
+      security: accessTokenSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateBusinessContactRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Created' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-contacts/active`]: {
+    get: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Active business contacts (enquiry picker)',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'businessCategoryId', in: 'query', schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'Active contacts with category summary' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-contacts/{id}`]: {
+    get: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Get business contact by id',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Contact detail' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    put: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Update business contact',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/UpdateBusinessContactRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    delete: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Soft-delete business contact',
+      description: 'Fails with 409 when referenced by a non-deleted enquiry.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Deleted' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+        '409': { description: 'Referenced by enquiry' },
+      },
+    },
+  },
+  [`${API_PREFIX}/business-contacts/{id}/status`]: {
+    patch: {
+      tags: ['Business Contacts (Admin)'],
+      summary: 'Update business contact status',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/BusinessContactStatusRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Status updated' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries`]: {
+    get: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'List enquiries (paginated)',
+      description:
+        'Default sort: `enquiryDate` descending. Search matches enquiryNumber, clientName, and phoneNumber.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        { name: 'clientId', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'source',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: [
+              'whatsapp',
+              'website',
+              'instagram',
+              'facebook',
+              'email',
+              'phone',
+              'walk_in',
+              'referral',
+              'trade_exhibition',
+              'other',
+            ],
+          },
+        },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'string', enum: ['new', 'in_progress', 'quotation_created', 'closed'] },
+        },
+        {
+          name: 'purchaseStatus',
+          in: 'query',
+          schema: { type: 'string', enum: ['pending', 'purchased', 'not_purchased'] },
+        },
+        { name: 'enquiryDateFrom', in: 'query', schema: { type: 'string', format: 'date-time' } },
+        { name: 'enquiryDateTo', in: 'query', schema: { type: 'string', format: 'date-time' } },
+        {
+          name: 'sortBy',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: [
+              'enquiryNumber',
+              'enquiryDate',
+              'clientName',
+              'source',
+              'status',
+              'purchaseStatus',
+              'createdAt',
+              'updatedAt',
+            ],
+            default: 'enquiryDate',
+          },
+        },
+        { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
+      ],
+      responses: {
+        '200': { description: 'Paginated list' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+    post: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Create enquiry',
+      description:
+        'Generates `enquiryNumber` (`HK-ENQ-0001`, …). Requires `source`. Supply `clientId` or manual `clientName` + `phoneNumber`.',
+      security: accessTokenSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateEnquiryRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Created' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/statistics`]: {
+    get: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Enquiry statistics',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'clientId', in: 'query', schema: { type: 'string' } },
+        { name: 'source', in: 'query', schema: { type: 'string' } },
+        { name: 'enquiryDateFrom', in: 'query', schema: { type: 'string', format: 'date-time' } },
+        { name: 'enquiryDateTo', in: 'query', schema: { type: 'string', format: 'date-time' } },
+      ],
+      responses: {
+        '200': { description: 'Aggregate counts and purchaseConversionRate' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/client/{clientId}`]: {
+    get: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Enquiries for a business contact',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'clientId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+      ],
+      responses: {
+        '200': { description: 'Paginated client history' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/{id}`]: {
+    get: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Get enquiry by id',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Enquiry detail' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    put: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Update enquiry',
+      description: 'Does not update purchase status (use PATCH purchase-status).',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/UpdateEnquiryRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '400': { $ref: '#/components/responses/ValidationError' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    delete: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Soft-delete enquiry',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Deleted' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/{id}/purchase-status`]: {
+    patch: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Update purchase status',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/EnquiryPurchaseStatusRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated with audit fields' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/{id}/notes`]: {
+    get: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'List internal notes',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Notes array' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    post: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Add internal note',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/EnquiryInternalNoteRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': { description: 'Note appended' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/enquiries/{id}/attachments/{attachmentId}`]: {
+    delete: {
+      tags: ['Enquiries (Admin)'],
+      summary: 'Delete enquiry attachment',
+      description: 'Removes metadata and deletes the object from storage.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+        {
+          name: 'attachmentId',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', pattern: '^[a-f\\d]{24}$' },
+        },
+      ],
+      responses: {
+        '200': { description: 'Attachment removed' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents/privacy-policy`]: {
+    get: {
+      tags: ['Company Contents'],
+      summary: 'Public privacy policy',
+      description:
+        'Returns the active default privacy policy when set; otherwise the most recently updated active policy. Visible policy lines only. No authentication.',
+      responses: {
+        '200': {
+          description: 'Public privacy policy',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean', example: true },
+                  message: { type: 'string' },
+                  data: { $ref: '#/components/schemas/PublicPrivacyPolicy' },
+                },
+              },
+            },
+          },
+        },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents/terms`]: {
+    get: {
+      tags: ['Company Contents'],
+      summary: 'Active terms & conditions templates',
+      description:
+        'All active, non-deleted `terms_conditions` templates. Visible terms only, in stored array order. Default templates first. Requires `company-contents` module `view` permission.',
+      security: accessTokenSecurity,
+      responses: {
+        '200': {
+          description: 'Template options',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean' },
+                  data: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/TermsTemplateOption' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents`]: {
+    get: {
+      tags: ['Company Contents'],
+      summary: 'List company contents (paginated)',
+      description:
+        'Search by title; filter by `contentType`, `status`, `isDefault`. List items include `totalPolicies` or `totalTerms` by type. Requires `company-contents` `view`.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        { name: 'perPage', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200 } },
+        { name: 'search', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'contentType',
+          in: 'query',
+          schema: { type: 'string', enum: ['terms_conditions', 'privacy_policy'] },
+        },
+        { name: 'status', in: 'query', schema: { type: 'string', enum: ['active', 'inactive'] } },
+        { name: 'isDefault', in: 'query', schema: { type: 'boolean' } },
+        {
+          name: 'sortBy',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['title', 'contentType', 'status', 'sortOrder', 'createdAt', 'updatedAt'],
+            default: 'sortOrder',
+          },
+        },
+        { name: 'sortOrder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'], default: 'asc' } },
+      ],
+      responses: {
+        '200': { description: 'Paginated company contents' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+      },
+    },
+    post: {
+      tags: ['Company Contents'],
+      summary: 'Create company content',
+      description:
+        'Creates privacy policy or terms & conditions. Structure is validated per `contentType`. Duplicate titles (case-insensitive) per type are rejected. Requires `company-contents` `write`.',
+      security: accessTokenSecurity,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CreateCompanyContentRequest' },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'Created',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  success: { type: 'boolean' },
+                  data: { $ref: '#/components/schemas/CompanyContent' },
+                },
+              },
+            },
+          },
+        },
+        '400': { description: 'Validation / structure error' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '409': { description: 'Duplicate title' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents/{contentId}`]: {
+    get: {
+      tags: ['Company Contents'],
+      summary: 'Get company content by ID',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'contentId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': {
+          description: 'Detail',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { data: { $ref: '#/components/schemas/CompanyContent' } },
+              },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+    patch: {
+      tags: ['Company Contents'],
+      summary: 'Update company content',
+      description: 'Replace policies/terms arrays when provided. Requires `company-contents` `update`.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'contentId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/UpdateCompanyContentRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Updated' },
+        '400': { description: 'Validation error' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+        '409': { description: 'Duplicate title' },
+      },
+    },
+    delete: {
+      tags: ['Company Contents'],
+      summary: 'Soft-delete company content',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'contentId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      responses: {
+        '200': { description: 'Deleted' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents/{contentId}/status`]: {
+    patch: {
+      tags: ['Company Contents'],
+      summary: 'Change status',
+      description:
+        'Inactive documents are not used for public/default selection. Default is managed per `contentType` via PATCH `.../default`.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'contentId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CompanyContentStatusRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Status updated' },
+        '400': { description: 'Invalid request' },
+        '401': { $ref: '#/components/responses/Unauthorized' },
+        '403': { $ref: '#/components/responses/Forbidden' },
+        '404': { $ref: '#/components/responses/NotFound' },
+      },
+    },
+  },
+  [`${API_PREFIX}/company-contents/{contentId}/default`]: {
+    patch: {
+      tags: ['Company Contents'],
+      summary: 'Set or clear default terms template',
+      description:
+        'For `terms_conditions` or `privacy_policy`. At most one active default per content type; setting default clears other defaults of the same type transactionally.',
+      security: accessTokenSecurity,
+      parameters: [
+        { name: 'contentId', in: 'path', required: true, schema: { type: 'string', pattern: '^[a-f\\d]{24}$' } },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/CompanyContentDefaultRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Default updated' },
+        '400': { description: 'Not terms template or inactive' },
         '401': { $ref: '#/components/responses/Unauthorized' },
         '403': { $ref: '#/components/responses/Forbidden' },
         '404': { $ref: '#/components/responses/NotFound' },

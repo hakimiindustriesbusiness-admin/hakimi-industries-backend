@@ -1,32 +1,17 @@
-import fs from 'fs';
 import ejs from 'ejs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { env, isProduction } from '../config/env.js';
 import { AppError } from '../shared/errors/AppError.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-function resolveTemplatesDir(): string {
-  const candidates = [
-    path.join(__dirname, 'templates'),
-    path.join(process.cwd(), 'dist/email/templates'),
-    path.join(process.cwd(), 'src/email/templates'),
-  ];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, 'welcome.ejs'))) {
-      return dir;
-    }
-  }
-  return candidates[0]!;
-}
-
-const templatesDir = resolveTemplatesDir();
+import { templatePath } from '../shared/templates/templates.paths.js';
 
 export interface SendEmailInput {
   to: string;
   subject: string;
   html: string;
+  attachments?: {
+    filename: string;
+    content: Buffer;
+    contentType: string;
+  }[];
 }
 
 export interface WelcomeEmailParams {
@@ -45,8 +30,11 @@ class ConsoleEmailProvider implements IEmailProvider {
       // Development-only: full body in console so admins can onboard without SMTP.
       // Never enabled in production (NODE_ENV=production).
       // eslint-disable-next-line no-console
+      const attachmentSummary = input.attachments?.length
+        ? `\nAttachments: ${input.attachments.map((a) => `${a.filename} (${a.content.length} bytes)`).join(', ')}`
+        : '';
       console.info(
-        `[email:console] To=${input.to} Subject=${input.subject}\n--- message body (development only) ---\n${input.html}\n--- end body ---`
+        `[email:console] To=${input.to} Subject=${input.subject}${attachmentSummary}\n--- message body (development only) ---\n${input.html}\n--- end body ---`
       );
       return;
     }
@@ -84,8 +72,19 @@ function resolveProvider(): IEmailProvider {
 const provider = resolveProvider();
 
 export const emailService = {
+  async sendTransactional(input: SendEmailInput): Promise<void> {
+    const from = env.EMAIL_FROM ?? 'noreply@hakimi-industries.local';
+    await provider.send({
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      attachments: input.attachments,
+    });
+    void from;
+  },
+
   async sendWelcomeWithCredentials(params: WelcomeEmailParams): Promise<void> {
-    const html = await ejs.renderFile(path.join(templatesDir, 'welcome.ejs'), {
+    const html = await ejs.renderFile(templatePath('email', 'welcome.ejs'), {
       firstName: params.firstName,
       email: params.email,
       temporaryPassword: params.temporaryPassword,

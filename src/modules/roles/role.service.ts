@@ -67,7 +67,7 @@ export const roleService = {
     if (query.isActive !== undefined) {
       filter.isActive = query.isActive;
     }
-    const roles = await Role.find(filter).sort({ name: 1 });
+    const roles = await Role.find(filter).sort({ name: 1, _id: 1 });
     return roles.map(toPublicRole);
   },
 

@@ -69,6 +69,69 @@ async function assertCategoryAndSubcategory(
   return { category, subcategory };
 }
 
+async function listSpecificationsPaginated(
+  filter: Record<string, unknown>,
+  skip: number,
+  limit: number
+): Promise<{ total: number; rows: ProductSpecificationDocument[] }> {
+  const match = { ...filter, isDeleted: false };
+
+  const [facet] = await ProductSpecification.aggregate<{
+    meta: { total: number }[];
+    data: { _id: Types.ObjectId }[];
+  }>([
+    { $match: match },
+    {
+      $lookup: {
+        from: 'categories',
+        localField: 'subcategoryId',
+        foreignField: '_id',
+        as: 'subcategory',
+      },
+    },
+    { $unwind: '$subcategory' },
+    {
+      $lookup: {
+        from: 'categories',
+        localField: 'categoryId',
+        foreignField: '_id',
+        as: 'category',
+      },
+    },
+    { $unwind: '$category' },
+    {
+      $sort: {
+        'category.sortOrder': 1,
+        'subcategory.sortOrder': 1,
+        'subcategory.name': 1,
+        _id: 1,
+      },
+    },
+    {
+      $facet: {
+        meta: [{ $count: 'total' }],
+        data: [{ $skip: skip }, { $limit: limit }, { $project: { _id: 1 } }],
+      },
+    },
+  ]);
+
+  const total = facet?.meta[0]?.total ?? 0;
+  const ids = facet?.data.map((row) => row._id) ?? [];
+  if (ids.length === 0) {
+    return { total, rows: [] };
+  }
+
+  const docs = await ProductSpecification.find({ _id: { $in: ids } });
+  const byId = new Map(docs.map((doc) => [doc._id.toString(), doc]));
+  const rows: ProductSpecificationDocument[] = [];
+  for (const id of ids) {
+    const doc = byId.get(id.toString());
+    if (doc) rows.push(doc);
+  }
+
+  return { total, rows };
+}
+
 async function findById(id: string): Promise<ProductSpecificationDocument> {
   const objectId = assertValidObjectId(id, 'id');
   const doc = await ProductSpecification.findById(objectId);
@@ -154,8 +217,6 @@ export const productSpecificationService = {
     categoryId?: string;
     subcategoryId?: string;
     status?: SpecificationStatus;
-    sort?: 'updatedAt' | 'createdAt' | 'status';
-    order?: 'asc' | 'desc';
   }): Promise<{ items: AdminProductSpecification[]; pagination: PaginationMeta }> {
     const { page, perPage, skip } = parsePagination(query);
     const filter: Record<string, unknown> = {};
@@ -191,14 +252,7 @@ export const productSpecificationService = {
       }
     }
 
-    const sortField = query.sort ?? 'updatedAt';
-    const sortDir = query.order === 'asc' ? 1 : -1;
-    const sort: Record<string, 1 | -1> = { [sortField]: sortDir };
-
-    const [totalItems, rows] = await Promise.all([
-      ProductSpecification.countDocuments(filter),
-      ProductSpecification.find(filter).sort(sort).skip(skip).limit(perPage),
-    ]);
+    const { total: totalItems, rows } = await listSpecificationsPaginated(filter, skip, perPage);
 
     const items: AdminProductSpecification[] = [];
     for (const row of rows) {

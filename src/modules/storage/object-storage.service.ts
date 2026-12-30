@@ -12,4 +12,6 @@ export const objectStorage = {
   assertConfigured: assertObjectStorageConfigured,
   putObject: s3Service.putObject.bind(s3Service),
   deleteObject: s3Service.deleteObject.bind(s3Service),
+  getObjectBuffer: s3Service.getObjectBuffer.bind(s3Service),
+  getSignedDownloadUrl: s3Service.getSignedDownloadUrl.bind(s3Service),
 };

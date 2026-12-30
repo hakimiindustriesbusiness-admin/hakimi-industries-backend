@@ -1,0 +1,222 @@
+<%
+function money(m) {
+  if (!m) return '';
+  var cls = 'money';
+  if (m.variant === 'credit') cls += ' money--credit';
+  else if (m.variant === 'debit') cls += ' money--debit';
+  return '<span class="' + cls + '">' + m.display + '</span>';
+}
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= quotationNumber %> — Products Quotation</title>
+  <style><%- styles %></style>
+</head>
+<body>
+  <div class="doc-sheet">
+    <header class="doc-head table-round">
+      <div class="doc-head__body">
+        <div class="doc-head__brand">
+          <% if (logoDataUri) { %>
+          <img class="doc-head__logo" src="<%= logoDataUri %>" alt="" />
+          <% } else { %>
+          <p class="doc-head__fallback"><%= businessLegalName %></p>
+          <% } %>
+        </div>
+        <div class="doc-head__intro">
+          <h1 class="doc-head__title">Products Quotation</h1>
+          <p class="doc-head__desc">Thank you for your enquiry.<br />Below are the products, rates, and GST for your review.</p>
+        </div>
+      </div>
+      <div class="doc-head__hrule" aria-hidden="true"></div>
+      <div class="doc-head__meta" role="group" aria-label="Quotation details">
+        <div class="doc-head__meta-item">
+          <span class="doc-head__meta-label">Quote no.</span>
+          <span class="doc-head__meta-value"><%= quotationNumber %></span>
+        </div>
+        <div class="doc-head__meta-item">
+          <span class="doc-head__meta-label">Quote date</span>
+          <span class="doc-head__meta-value"><%= quotationDate %></span>
+        </div>
+        <div class="doc-head__meta-item">
+          <span class="doc-head__meta-label">Currency</span>
+          <span class="doc-head__meta-value"><%= currencyLabel %></span>
+        </div>
+      </div>
+    </header>
+
+    <section class="party-panel table-round">
+      <div class="party-panel__cols">
+        <div class="party-panel__col">
+          <h2 class="party-panel__heading">Customer</h2>
+          <dl class="fact-list">
+            <div class="fact-list__row fact-list__row--name">
+              <dd><%= clientName %></dd>
+            </div>
+            <div class="fact-list__row">
+              <dt>Contact</dt>
+              <dd><%= clientPhone %><% if (clientEmail) { %><br /><%= clientEmail %><% } %></dd>
+            </div>
+            <% if (clientGstin) { %>
+            <div class="fact-list__row">
+              <dt>GSTIN</dt>
+              <dd><%= clientGstin %></dd>
+            </div>
+            <% } %>
+          </dl>
+        </div>
+        <div class="party-panel__divider" aria-hidden="true"></div>
+        <div class="party-panel__col">
+          <h2 class="party-panel__heading">Supply</h2>
+          <dl class="fact-list">
+            <div class="fact-list__row">
+              <dt>Place of supply</dt>
+              <dd><%= placeOfSupplyState %> <span class="fact-list__muted">(<%= placeOfSupplyStateCode %>)</span></dd>
+            </div>
+            <div class="fact-list__row">
+              <dt>Supply type</dt>
+              <dd><%= supplyType %></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <div class="card-head table-wrap__head">
+        <h2 class="card-head__title">Products</h2>
+      </div>
+      <table class="items">
+        <thead>
+          <tr>
+            <th class="col-desc">Product</th>
+            <th class="col-hsn">HSN</th>
+            <th class="col-qty">Qty</th>
+            <th class="col-num">Unit price</th>
+            <th class="col-num">Discount</th>
+            <th class="col-num">Taxable</th>
+            <th class="col-num">GST</th>
+            <th class="col-num col-total">Line total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% items.forEach(function (line) { %>
+          <tr>
+            <td class="item-desc"><%= line.description %></td>
+            <td><%= line.hsnCode %></td>
+            <td class="nowrap"><%= line.quantity %></td>
+            <td class="num"><%- money(line.unitPrice) %></td>
+            <td class="num"><%- money(line.discountAmount) %></td>
+            <td class="num"><%- money(line.taxableAmount) %></td>
+            <td class="num"><%- money(line.gstAmount) %></td>
+            <td class="num item-total"><%- money(line.lineTotal) %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="summary summary--full">
+      <div class="summary__card">
+        <div class="card-head">
+          <h2 class="card-head__title">Payment Summary</h2>
+        </div>
+        <dl class="summary__rows">
+          <div class="summary__row">
+            <dt>Subtotal</dt>
+            <dd><%- money(subtotal) %></dd>
+          </div>
+          <div class="summary__row summary__row--emphasis">
+            <dt>Discount</dt>
+            <dd><%- money(discountTotal) %></dd>
+          </div>
+          <div class="summary__row">
+            <dt>Taxable amount</dt>
+            <dd><%- money(taxableAmount) %></dd>
+          </div>
+          <div class="summary__row summary__row--tax">
+            <dt>CGST</dt>
+            <dd><%- money(cgst) %></dd>
+          </div>
+          <div class="summary__row summary__row--tax">
+            <dt>SGST</dt>
+            <dd><%- money(sgst) %></dd>
+          </div>
+          <div class="summary__row summary__row--tax">
+            <dt>IGST</dt>
+            <dd><%- money(igst) %></dd>
+          </div>
+          <div class="summary__row">
+            <dt>Total GST</dt>
+            <dd><%- money(gstTotal) %></dd>
+          </div>
+          <% if (roundingAdjustment) { %>
+          <div class="summary__row">
+            <dt>Rounding</dt>
+            <dd><%- money(roundingAdjustment) %></dd>
+          </div>
+          <% } %>
+        </dl>
+        <div class="summary__grand">
+          <span class="summary__grand-label">Grand Total</span>
+          <span class="summary__grand-value"><%- money(grandTotal) %></span>
+        </div>
+      </div>
+    </section>
+
+    <% if (showExpirationNotice && expirationDateFormatted) { %>
+    <p class="validity-notice">
+      This quotation is valid until <%= expirationDateFormatted %>. After this date, prices and terms are subject to reconfirmation by <%= businessLegalName %>.
+    </p>
+    <% } %>
+
+    <% if (customerNotes) { %>
+    <section class="notes table-round" aria-label="Customer Notes">
+      <div class="card-head">
+        <h2 class="card-head__title">Customer Notes</h2>
+      </div>
+      <div class="notes__body">
+        <p class="notes__text"><%= customerNotes %></p>
+      </div>
+    </section>
+    <% } %>
+
+    <footer class="doc-end">
+      <% if (hasLegalFooter) { %>
+      <div class="legal-panel<%= (termsLines.length && privacyLines.length) ? ' legal-panel--split' : '' %>">
+        <div class="legal-panel__grid">
+          <% if (termsLines.length) { %>
+          <section class="legal-card">
+            <div class="card-head">
+              <h3 class="card-head__title">Terms &amp; Conditions</h3>
+            </div>
+            <ul class="legal-card__list">
+              <% termsLines.forEach(function (line) { %>
+              <li><%= line %></li>
+              <% }) %>
+            </ul>
+          </section>
+          <% } %>
+          <% if (privacyLines.length) { %>
+          <section class="legal-card">
+            <div class="card-head">
+              <h3 class="card-head__title">Privacy Policy</h3>
+            </div>
+            <ul class="legal-card__list">
+              <% privacyLines.forEach(function (line) { %>
+              <li><%= line %></li>
+              <% }) %>
+            </ul>
+          </section>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+
+    </footer>
+  </div>
+</body>
+</html>

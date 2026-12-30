@@ -5,6 +5,7 @@ import { AppError } from '../../shared/errors/AppError.js';
 import { buildPaginationMeta, parsePagination } from '../../shared/utils/pagination.js';
 import type { PaginationMeta } from '../../shared/response/response.js';
 import { assertValidObjectId } from '../../shared/utils/objectId.js';
+import { catalogListSort } from '../../shared/utils/catalogListSort.js';
 import { escapeRegexLiteral } from '../../shared/utils/regex.js';
 import { ProductVariant, type ProductVariantDocument } from './product-variant.model.js';
 import { PRODUCT_VARIANT_ERROR_CODES, type VariantStatus } from './product-variant.constants.js';
@@ -38,8 +39,6 @@ export const productVariantService = {
     search?: string;
     categoryId?: string;
     subcategoryId?: string;
-    sort?: 'sortOrder' | 'name' | 'createdAt' | 'productCode';
-    order?: 'asc' | 'desc';
   }): Promise<{ items: AdminProduct[]; pagination: PaginationMeta }> {
     return productService.listProductsAdmin({ ...query, status: 'active' });
   },
@@ -65,8 +64,6 @@ export const productVariantService = {
     productId?: string;
     categoryId?: string;
     subcategoryId?: string;
-    sort?: 'updatedAt' | 'createdAt' | 'sortOrder' | 'variantCode' | 'variantName';
-    order?: 'asc' | 'desc';
   }): Promise<{ items: AdminProductVariantListItem[]; pagination: PaginationMeta }> {
     const { page, perPage, skip } = parsePagination(query);
     const filter: Record<string, unknown> = {};
@@ -93,13 +90,10 @@ export const productVariantService = {
       }
     }
 
-    const sortField = query.sort ?? 'updatedAt';
-    const sortDir = query.order === 'asc' ? 1 : -1;
-
     const [totalItems, rows] = await Promise.all([
       ProductVariant.countDocuments(filter),
       ProductVariant.find(filter)
-        .sort({ [sortField]: sortDir })
+        .sort(catalogListSort('variantName'))
         .skip(skip)
         .limit(perPage),
     ]);
@@ -117,8 +111,6 @@ export const productVariantService = {
       perPage?: unknown;
       search?: string;
       status?: VariantStatus;
-      sort?: 'updatedAt' | 'createdAt' | 'sortOrder' | 'variantCode' | 'variantName';
-      order?: 'asc' | 'desc';
     }
   ): Promise<{ items: AdminProductVariantListItem[]; pagination: PaginationMeta }> {
     const product = await loadActiveProduct(productId);
@@ -136,13 +128,10 @@ export const productVariantService = {
       }
     }
 
-    const sortField = query.sort ?? 'sortOrder';
-    const sortDir = query.order === 'desc' ? -1 : 1;
-
     const [totalItems, rows] = await Promise.all([
       ProductVariant.countDocuments(filter),
       ProductVariant.find(filter)
-        .sort({ [sortField]: sortDir, variantName: 1 })
+        .sort(catalogListSort('variantName'))
         .skip(skip)
         .limit(perPage),
     ]);

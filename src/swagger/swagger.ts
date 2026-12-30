@@ -19,7 +19,7 @@ const options: swaggerJSDoc.Options = {
         '**Frontend (Vite app):** After login, the browser sends the HttpOnly JWT cookie on `credentials: include` requests from origins listed in `CORS_ORIGINS` — no manual token in UI code. Swagger on this server must use **Authorize → accessToken** (cookie auth is not accepted from the docs origin).',
         '**CORS:** Use explicit allowed origins with `credentials: include` on the browser client.',
         '',
-        '**Media:** POST `/media/upload` (`file`, `module` → `media/<module>/...`, e.g. users, categories, products) and DELETE `/media` with `objectKey`.',
+        '**Media:** POST `/media/upload` (`file`, `module` → `media/<module>/...`, e.g. users, categories, products, product-packaging, enquiries) and DELETE `/media` with `objectKey`.',
         '',
         'Out of scope (not implemented): refresh tokens, forgot/reset password, per-route role permission matrix.',
       ].join('\n'),
@@ -64,6 +64,36 @@ const options: swaggerJSDoc.Options = {
         name: 'Product Specifications (Admin)',
         description:
           'Subcategory specification field definitions (`product-specifications` module permissions).',
+      },
+      {
+        name: 'Product Packaging (Admin)',
+        description:
+          'Per-variant packaging options (`product-packaging` module permissions). Upload images with `module=product-packaging`.',
+      },
+      {
+        name: 'Business Categories (Admin)',
+        description:
+          'External business classifications for future business contacts (`business-categories` module permissions: view, write, update, delete).',
+      },
+      {
+        name: 'Business Contacts (Admin)',
+        description:
+          'External business contacts linked to business categories (`business-contacts` module permissions: view, write, update, delete).',
+      },
+      {
+        name: 'Enquiries (Admin)',
+        description:
+          'Customer enquiries with client snapshots, product requirements, attachments, and internal notes (`enquiries` module permissions: view, write, update, delete). Upload attachments with `module=enquiries`.',
+      },
+      {
+        name: 'Quotations (Admin)',
+        description:
+          'Quotations with GST calculation, PDF versions (private S3), and delivery history (`quotations` module: view, write, update, delete). PDF/send require update permission.',
+      },
+      {
+        name: 'Company Contents',
+        description:
+          'Privacy policy and terms & conditions templates (`company-contents` module). Public: GET `/company-contents/privacy-policy` (no auth).',
       },
     ],
     components: openApiComponents,

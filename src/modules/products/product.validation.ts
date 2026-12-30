@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAX_PER_PAGE } from '../../shared/constants.js';
 import { isProductMediaObjectKey } from './product.image.js';
 import { isAllowedMediaObjectKey } from '../storage/media.module.js';
-import { PRODUCT_STATUS_VALUES } from './product.constants.js';
+import { PRODUCT_GST_TYPE_VALUES, PRODUCT_STATUS_VALUES } from './product.constants.js';
 import { isProductCode } from './product.code.js';
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier.');
@@ -34,6 +34,22 @@ const productSeoSchema = z
   })
   .strict();
 
+const hsnCodeSchema = z
+  .union([z.string().trim().min(1).max(20), z.literal(''), z.null()])
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    if (value === '' || value === null) return null;
+    return value;
+  });
+
+const productGstFields = {
+  hsnCode: hsnCodeSchema,
+  gstApplicable: z.boolean().optional(),
+  gstType: z.enum(PRODUCT_GST_TYPE_VALUES).optional(),
+  gstValue: z.coerce.number().min(0).optional(),
+};
+
 export const createProductSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required.').max(200),
@@ -46,9 +62,19 @@ export const createProductSchema = z
     status: z.enum(PRODUCT_STATUS_VALUES).optional().default('active'),
     sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
     isFeatured: z.boolean().optional().default(false),
+    listPrice: z.coerce.number().min(0).nullable().optional(),
+    ...productGstFields,
     seo: productSeoSchema,
   })
-  .strict();
+  .strict()
+  .transform((data) => ({
+    ...data,
+    hsnCode: data.hsnCode === undefined ? null : data.hsnCode,
+    gstApplicable: data.gstApplicable ?? true,
+    gstType: data.gstType ?? 'percentage',
+    gstValue: data.gstValue ?? 0,
+    listPrice: data.listPrice === undefined ? null : data.listPrice,
+  }));
 
 export const updateProductSchema = z
   .object({
@@ -62,6 +88,8 @@ export const updateProductSchema = z
     status: z.enum(PRODUCT_STATUS_VALUES).optional(),
     sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
     isFeatured: z.boolean().optional(),
+    listPrice: z.coerce.number().min(0).nullable().optional(),
+    ...productGstFields,
     seo: productSeoSchema.optional(),
   })
   .strict();
@@ -101,8 +129,6 @@ export const listProductsQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
-  sort: z.enum(['sortOrder', 'name', 'createdAt', 'productCode']).optional().default('sortOrder'),
-  order: z.enum(['asc', 'desc']).optional().default('asc'),
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;

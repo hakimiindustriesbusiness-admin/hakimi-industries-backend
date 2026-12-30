@@ -2,13 +2,18 @@ import type { Types } from 'mongoose';
 import { Category, type CategoryDocument } from '../categories/category.model.js';
 import { Product, type ProductDocument } from './product.model.js';
 import { AppError } from '../../shared/errors/AppError.js';
-import { PRODUCT_ERROR_CODES, type ProductStatus } from './product.constants.js';
+import {
+  PRODUCT_ERROR_CODES,
+  type ProductGstType,
+  type ProductStatus,
+} from './product.constants.js';
 import { assertValidObjectId } from '../../shared/utils/objectId.js';
 import {
   buildPaginationMeta,
   parsePagination,
 } from '../../shared/utils/pagination.js';
 import type { PaginationMeta } from '../../shared/response/response.js';
+import { catalogListSort } from '../../shared/utils/catalogListSort.js';
 import { escapeRegexLiteral } from '../../shared/utils/regex.js';
 import { slugifyName } from '../../shared/utils/slug.js';
 import {
@@ -101,8 +106,6 @@ async function listProducts(
     subcategoryId?: string;
     status?: ProductStatus;
     isFeatured?: boolean;
-    sort?: 'sortOrder' | 'name' | 'createdAt' | 'productCode';
-    order?: 'asc' | 'desc';
   },
 ): Promise<{ rows: ProductDocument[]; pagination: PaginationMeta }> {
   const { page, perPage, skip } = parsePagination(query);
@@ -132,13 +135,9 @@ async function listProducts(
     }
   }
 
-  const sortField = query.sort ?? 'sortOrder';
-  const sortDir = query.order === 'desc' ? -1 : 1;
-  const sort: Record<string, 1 | -1> = { [sortField]: sortDir, name: 1 };
-
   const [totalItems, rows] = await Promise.all([
     Product.countDocuments(filter),
-    Product.find(filter).sort(sort).skip(skip).limit(perPage),
+    Product.find(filter).sort(catalogListSort('name')).skip(skip).limit(perPage),
   ]);
 
   return {
@@ -190,6 +189,11 @@ export const productService = {
         metaDescription: string;
         metaKeywords: string[];
       };
+      hsnCode?: string | null;
+      gstApplicable?: boolean;
+      gstType?: ProductGstType;
+      gstValue?: number;
+      listPrice?: number | null;
     },
     audit: { userId: Types.ObjectId }
   ): Promise<AdminProduct> {
@@ -221,6 +225,11 @@ export const productService = {
       status: input.status ?? 'active',
       sortOrder,
       isFeatured: input.isFeatured ?? false,
+      hsnCode: input.hsnCode ?? null,
+      gstApplicable: input.gstApplicable ?? true,
+      gstType: input.gstType ?? 'percentage',
+      gstValue: input.gstValue ?? 0,
+      listPrice: input.listPrice ?? null,
       seo: {
         metaTitle: input.seo.metaTitle.trim(),
         metaDescription: input.seo.metaDescription.trim(),
@@ -241,8 +250,6 @@ export const productService = {
     subcategoryId?: string;
     status?: ProductStatus;
     isFeatured?: boolean;
-    sort?: 'sortOrder' | 'name' | 'createdAt' | 'productCode';
-    order?: 'asc' | 'desc';
   }): Promise<{ items: AdminProduct[]; pagination: PaginationMeta }> {
     const listed = await listProducts(query);
     return {
@@ -258,8 +265,6 @@ export const productService = {
     categoryId?: string;
     subcategoryId?: string;
     isFeatured?: boolean;
-    sort?: 'sortOrder' | 'name' | 'createdAt' | 'productCode';
-    order?: 'asc' | 'desc';
   }): Promise<{ items: PublicProduct[]; pagination: PaginationMeta }> {
     const listed = await listProducts({ ...query, status: 'active' });
     return {
@@ -304,6 +309,11 @@ export const productService = {
         metaDescription: string;
         metaKeywords: string[];
       };
+      hsnCode?: string | null;
+      gstApplicable?: boolean;
+      gstType?: ProductGstType;
+      gstValue?: number;
+      listPrice?: number | null;
     },
     audit: { userId: Types.ObjectId }
   ): Promise<AdminProduct> {
@@ -360,6 +370,22 @@ export const productService = {
         metaDescription: input.seo.metaDescription.trim(),
         metaKeywords: input.seo.metaKeywords.map((k) => k.trim()).filter(Boolean),
       };
+    }
+
+    if (input.hsnCode !== undefined) {
+      product.hsnCode = input.hsnCode;
+    }
+    if (input.gstApplicable !== undefined) {
+      product.gstApplicable = input.gstApplicable;
+    }
+    if (input.gstType !== undefined) {
+      product.gstType = input.gstType;
+    }
+    if (input.gstValue !== undefined) {
+      product.gstValue = input.gstValue;
+    }
+    if (input.listPrice !== undefined) {
+      product.listPrice = input.listPrice;
     }
 
     product.updatedBy = audit.userId;

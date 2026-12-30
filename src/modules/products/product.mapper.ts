@@ -24,6 +24,11 @@ export function toPublicProduct(doc: ProductDocument): PublicProduct {
     status: doc.status,
     sortOrder: doc.sortOrder,
     isFeatured: doc.isFeatured,
+    hsnCode: doc.hsnCode ?? null,
+    gstApplicable: doc.gstApplicable ?? true,
+    gstType: doc.gstType ?? 'percentage',
+    gstValue: doc.gstValue ?? 0,
+    listPrice: doc.listPrice ?? null,
     seo: {
       metaTitle: doc.seo.metaTitle,
       metaDescription: doc.seo.metaDescription,

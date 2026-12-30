@@ -8,6 +8,7 @@ import {
   parsePagination,
 } from '../../shared/utils/pagination.js';
 import type { PaginationMeta } from '../../shared/response/response.js';
+import { catalogListSort } from '../../shared/utils/catalogListSort.js';
 import { escapeRegexLiteral } from '../../shared/utils/regex.js';
 import { slugifyName } from '../../shared/utils/slug.js';
 import {
@@ -164,8 +165,6 @@ export const categoryService = {
     parentId?: string;
     parentIds?: string[];
     isActive?: boolean;
-    sort?: 'sortOrder' | 'name' | 'createdAt';
-    order?: 'asc' | 'desc';
     tree?: boolean;
   }): Promise<
     | { items: PublicCategoryDetail[]; pagination: PaginationMeta }
@@ -219,13 +218,9 @@ export const categoryService = {
       }
     }
 
-    const sortField = query.sort ?? 'sortOrder';
-    const sortDir = query.order === 'desc' ? -1 : 1;
-    const sort: Record<string, 1 | -1> = { [sortField]: sortDir, name: 1 };
-
     const [totalItems, rows] = await Promise.all([
       Category.countDocuments(filter),
-      Category.find(filter).sort(sort).skip(skip).limit(perPage),
+      Category.find(filter).sort(catalogListSort('name')).skip(skip).limit(perPage),
     ]);
 
     const items: PublicCategoryDetail[] = [];

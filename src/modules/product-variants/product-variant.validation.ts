@@ -99,11 +99,6 @@ export const listProductVariantsQuerySchema = z.object({
   perPage: z.coerce.number().int().min(1).max(MAX_PER_PAGE).optional(),
   search: z.string().trim().max(200).optional(),
   status: z.enum(VARIANT_STATUS_VALUES).optional(),
-  sort: z
-    .enum(['updatedAt', 'createdAt', 'sortOrder', 'variantCode', 'variantName'])
-    .optional()
-    .default('updatedAt'),
-  order: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
 export const listGlobalProductVariantsQuerySchema = listProductVariantsQuerySchema.extend({
@@ -118,8 +113,6 @@ export const listVariantProductsQuerySchema = z.object({
   search: z.string().trim().max(200).optional(),
   categoryId: objectIdSchema.optional(),
   subcategoryId: objectIdSchema.optional(),
-  sort: z.enum(['sortOrder', 'name', 'createdAt', 'productCode']).optional().default('name'),
-  order: z.enum(['asc', 'desc']).optional().default('asc'),
 });
 
 export type CreateProductVariantInput = z.infer<typeof createProductVariantSchema>;

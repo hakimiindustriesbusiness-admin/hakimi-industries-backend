@@ -13,6 +13,12 @@ import { productPublicRoutes } from '../modules/products/product.public.routes.j
 import { productSpecificationAdminRoutes } from '../modules/product-specifications/product-specification.admin.routes.js';
 import { productVariantGlobalAdminRoutes } from '../modules/product-variants/product-variant-global.admin.routes.js';
 import { productVariantNestedAdminRoutes } from '../modules/product-variants/product-variant.nested.admin.routes.js';
+import { productPackagingAdminRoutes } from '../modules/product-packaging/product-packaging.admin.routes.js';
+import { businessCategoryRoutes } from '../modules/business-categories/business-category.routes.js';
+import { businessContactRoutes } from '../modules/business-contacts/business-contact.routes.js';
+import { enquiryRoutes } from '../modules/enquiries/enquiry.routes.js';
+import { quotationRoutes } from '../modules/quotations/quotation.routes.js';
+import { companyContentRoutes } from '../modules/company-contents/company-content.routes.js';
 
 const router = Router();
 
@@ -29,5 +35,11 @@ router.use(`${API_PREFIX}/admin/products`, productAdminRoutes);
 router.use(`${API_PREFIX}/admin/product-variants`, productVariantGlobalAdminRoutes);
 router.use(`${API_PREFIX}/public/products`, productPublicRoutes);
 router.use(`${API_PREFIX}/admin/product-specifications`, productSpecificationAdminRoutes);
+router.use(`${API_PREFIX}/admin/product-packaging`, productPackagingAdminRoutes);
+router.use(`${API_PREFIX}/business-categories`, businessCategoryRoutes);
+router.use(`${API_PREFIX}/business-contacts`, businessContactRoutes);
+router.use(`${API_PREFIX}/enquiries`, enquiryRoutes);
+router.use(`${API_PREFIX}/quotations`, quotationRoutes);
+router.use(`${API_PREFIX}/company-contents`, companyContentRoutes);
 
 export const apiRouter = router;

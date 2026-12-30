@@ -1,6 +1,11 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 import type { ProductGalleryImage, ProductImage, ProductSeo } from './product.types.js';
-import { PRODUCT_STATUS_VALUES, type ProductStatus } from './product.constants.js';
+import {
+  PRODUCT_GST_TYPE_VALUES,
+  PRODUCT_STATUS_VALUES,
+  type ProductGstType,
+  type ProductStatus,
+} from './product.constants.js';
 
 export interface IProduct {
   name: string;
@@ -15,6 +20,11 @@ export interface IProduct {
   status: ProductStatus;
   sortOrder: number;
   isFeatured: boolean;
+  hsnCode: string | null;
+  gstApplicable: boolean;
+  gstType: ProductGstType;
+  gstValue: number;
+  listPrice: number | null;
   seo: ProductSeo;
   isDeleted: boolean;
   createdBy?: Types.ObjectId;
@@ -72,6 +82,15 @@ const productSchema = new Schema<ProductDocument>(
     status: { type: String, enum: PRODUCT_STATUS_VALUES, default: 'active', index: true },
     sortOrder: { type: Number, default: 1, index: true },
     isFeatured: { type: Boolean, default: false, index: true },
+    hsnCode: { type: String, trim: true, default: null },
+    gstApplicable: { type: Boolean, default: true },
+    gstType: {
+      type: String,
+      enum: PRODUCT_GST_TYPE_VALUES,
+      default: 'percentage',
+    },
+    gstValue: { type: Number, min: 0, default: 0 },
+    listPrice: { type: Number, min: 0, default: null },
     seo: { type: productSeoSchema, required: true },
     isDeleted: { type: Boolean, default: false, index: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

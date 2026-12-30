@@ -1,8 +1,10 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env, isS3Ready, s3PublicBaseUrl } from '../../config/env.js';
 import { AppError } from '../../shared/errors/AppError.js';
 import { STORAGE_ERROR_CODES } from './storage.constants.js';
@@ -128,6 +130,43 @@ export const s3Service = {
           Bucket: env.S3_BUCKET!,
           Key: key,
         })
+      );
+    } catch (err) {
+      throw mapS3Error(err);
+    }
+  },
+
+  async getObjectBuffer(key: string): Promise<Buffer> {
+    try {
+      const response = await getS3Client().send(
+        new GetObjectCommand({
+          Bucket: env.S3_BUCKET!,
+          Key: key,
+        })
+      );
+      const chunks: Uint8Array[] = [];
+      const body = response.Body;
+      if (!body || typeof body === 'string') {
+        throw new AppError('Empty S3 object body.', 404, STORAGE_ERROR_CODES.INVALID_OBJECT_KEY);
+      }
+      for await (const chunk of body as AsyncIterable<Uint8Array>) {
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
+    } catch (err) {
+      throw mapS3Error(err);
+    }
+  },
+
+  async getSignedDownloadUrl(key: string, expiresInSeconds = 900): Promise<string> {
+    try {
+      return await getSignedUrl(
+        getS3Client(),
+        new GetObjectCommand({
+          Bucket: env.S3_BUCKET!,
+          Key: key,
+        }),
+        { expiresIn: expiresInSeconds }
       );
     } catch (err) {
       throw mapS3Error(err);
